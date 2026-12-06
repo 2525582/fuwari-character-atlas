@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ふわりキャラ図鑑 | みんなのキャラクター</title>
+<meta name="description" content="だれかの大切なキャラクターに、出会える場所。お気に入りの姿を見つけたら、プロンプトをそっとコピー。">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  background: linear-gradient(105deg, #cfe9f7 0%, #e3f1fb 30%, #fdeef6 70%, #fbdfea 100%);
+  color: #3c4454; min-height: 100vh;
+}
+header { text-align: center; padding: 38px 16px 6px; }
+.logo { display: flex; justify-content: center; margin-bottom: 10px; }
+.logo .oval {
+  width: 34px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, #f7b8cd, #f28bb0);
+  transform: rotate(-18deg);
+}
+.logo .oval + .oval { transform: rotate(18deg); margin-left: -10px; background: linear-gradient(135deg, #fbd0dd, #f49ec0); }
+.kicker { letter-spacing: .38em; font-size: 11px; color: #8aa3b8; font-weight: 700; }
+header h1 {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 34px; margin: 10px 0 10px; color: #46617c; font-weight: 600; letter-spacing: .08em;
+}
+header .sub { font-size: 13px; line-height: 1.9; color: #7b8a9c; }
+.dots { display: flex; gap: 10px; justify-content: center; margin: 14px 0 4px; }
+.dots span { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #b9cfdf; display: block; }
+.scallop {
+  height: 12px; max-width: 880px; margin: 10px auto 0;
+  background-image: radial-gradient(circle at 6px -2px, transparent 7px, rgba(255,255,255,.0) 7px);
+  border-bottom: 2px dotted #a9c8de;
+  opacity: .8;
+}
+.controls {
+  max-width: 880px; margin: 14px auto 6px; padding: 16px;
+  background: rgba(255,255,255,.88); border: 2px solid #ffffff; border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(120,160,200,.15);
+}
+.controls .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.controls .row + .row { margin-top: 10px; }
+.controls input[type="search"], .controls select {
+  padding: 10px 12px; border: 1.5px solid #cfe3f2; border-radius: 12px;
+  font-size: 14px; background: #fff; color: #3c4454; font-family: inherit;
+}
+.controls input[type="search"] { flex: 1 1 220px; }
+.btn {
+  padding: 10px 16px; border: 1.5px solid #cfe3f2; border-radius: 12px;
+  background: #fff; color: #46617c; font-size: 14px; cursor: pointer; font-family: inherit;
+}
+.btn:hover { background: #eef6fd; }
+.applylink { max-width: 880px; margin: 12px auto 0; padding: 0 18px; }
+.applylink a { color: #2f6fd0; font-size: 14px; font-weight: 700; }
+.activechip {
+  display: none; margin: 12px auto 0; max-width: 880px; padding: 0 18px;
+}
+.activechip .chipinner {
+  display: inline-flex; gap: 8px; align-items: center;
+  background: #fff; border: 1.5px solid #f2b8cd; color: #a05b72;
+  padding: 6px 12px; border-radius: 999px; font-size: 13px;
+}
+.activechip button { border: none; background: none; color: #a05b72; cursor: pointer; font-size: 13px; font-family: inherit; }
+main { max-width: 880px; margin: 0 auto; padding: 10px 16px 40px; }
+.count { font-size: 13px; color: #7b8a9c; margin: 8px 2px 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+.card {
+  background: #fff; border-radius: 18px; overflow: hidden; cursor: pointer;
+  border: 2px solid #ffffff; box-shadow: 0 6px 16px rgba(120,160,200,.16);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(120,160,200,.22); }
+.card.flash { box-shadow: 0 0 0 4px #f28bb0, 0 10px 22px rgba(120,160,200,.25); }
+.card img { width: 100%; aspect-ratio: 1/1; object-fit: cover; object-position: top; display: block; background: #eaf3fa; }
+.card .meta { padding: 12px 14px 14px; }
+.card .name { font-size: 17px; font-weight: 700; color: #33475e; line-height: 1.4; }
+.card .author { font-size: 12px; color: #93a5b8; margin-top: 3px; }
+.chips { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+.chip { font-size: 11px; padding: 3px 10px; border-radius: 999px; background: #eef6fd; color: #5b7b99; border: 1px solid #d7e9f7; }
+.chip.ok { background: #fdeef2; color: #a05b72; border-color: #f6d3de; }
+.empty { text-align: center; color: #93a5b8; padding: 44px 0; display: none; font-size: 14px; }
+footer { text-align: center; font-size: 12px; color: #9db2c4; padding: 0 16px 34px; }
+/* overlay / modal */
+.overlay {
+  position: fixed; inset: 0; background: rgba(70,97,124,.45);
+  display: none; align-items: flex-start; justify-content: center;
+  overflow-y: auto; padding: 24px 12px; z-index: 50;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: #fff; border-radius: 22px; max-width: 580px; width: 100%;
+  padding: 22px; box-shadow: 0 18px 40px rgba(60,90,120,.3);
+}
+.modal .closebar { display: flex; justify-content: flex-end; }
+.modal .bigimg { width: 100%; border-radius: 16px; display: block; background: #eaf3fa; }
+.modal h2 { font-size: 24px; color: #33475e; margin-top: 14px; }
+.modal .reading { font-size: 12px; color: #93a5b8; margin-top: 2px; }
+.modal .byline { font-size: 13px; color: #7b8a9c; margin-top: 4px; }
+.modal section { margin-top: 18px; }
+.modal h3 { font-size: 13px; color: #5b7b99; border-left: 4px solid #bcdcf5; padding-left: 8px; margin-bottom: 8px; }
+.modal p.profile { font-size: 14px; line-height: 1.9; white-space: pre-wrap; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.swatch { display: flex; align-items: center; gap: 8px; border: 1.5px solid #e3eef7; border-radius: 12px; padding: 6px 10px 6px 6px; }
+.swatch .box { width: 26px; height: 26px; border-radius: 8px; border: 1px solid rgba(0,0,0,.08); }
+.swatch code { font-size: 13px; color: #46617c; }
+.copybtn {
+  border: 1.5px solid #cfe3f2; background: #fff; color: #46617c; border-radius: 999px;
+  padding: 4px 12px; font-size: 12px; cursor: pointer; font-family: inherit;
+}
+.copybtn:hover { background: #eef6fd; }
+.songs { font-size: 14px; line-height: 1.9; }
+.promptbox {
+  width: 100%; min-height: 110px; border: 1.5px solid #e3eef7; border-radius: 12px;
+  padding: 10px 12px; font-size: 12.5px; line-height: 1.7; color: #3c4454;
+  background: #fbfdff; resize: vertical; font-family: ui-monospace, Menlo, monospace;
+}
+.prompthead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.prompthead h3 { margin-bottom: 0; }
+.none { font-size: 13px; color: #93a5b8; }
+/* dialogs */
+.dialog h2 { font-size: 19px; color: #33475e; margin-bottom: 6px; }
+.dialog .desc { font-size: 13px; color: #7b8a9c; margin-bottom: 14px; line-height: 1.8; }
+.taglist { display: flex; flex-wrap: wrap; gap: 8px; }
+.tagbtn {
+  border: 1.5px solid #d7e9f7; background: #eef6fd; color: #46617c; border-radius: 999px;
+  padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: inherit;
+}
+.tagbtn:hover { background: #ddeefb; }
+.colorlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.colorbtn {
+  display: flex; align-items: center; gap: 9px; border: 1.5px solid #e3eef7; background: #fff;
+  border-radius: 12px; padding: 9px 12px; font-size: 14px; color: #46617c; cursor: pointer; font-family: inherit; text-align: left;
+}
+.colorbtn .dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,.1); flex: none; }
+.colorbtn .n { margin-left: auto; color: #93a5b8; font-size: 12px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.tabbtn {
+  border: 1.5px solid #cfe3f2; background: #fff; color: #46617c; border-radius: 999px;
+  padding: 7px 16px; font-size: 13px; cursor: pointer; font-family: inherit;
+}
+.tabbtn.on { background: #46617c; color: #fff; border-color: #46617c; }
+.indexlist { list-style: none; }
+.indexlist li { border-bottom: 1px solid #eef4fa; }
+.indexlist button {
+  width: 100%; text-align: left; border: none; background: none; cursor: pointer;
+  padding: 10px 6px; font-size: 14px; color: #3c4454; font-family: inherit;
+}
+.indexlist button:hover { background: #f4fafe; }
+.indexlist .sub2 { color: #93a5b8; font-size: 12px; margin-left: 8px; }
+@media (max-width: 560px) {
+  header h1 { font-size: 27px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="oval"></span><span class="oval"></span></div>
+  <div class="kicker">ORIGINAL CHARACTER LIBRARY</div>
+  <h1>ふわりキャラ図鑑</h1>
+  <p class="sub">だれかの大切なキャラクターに、出会える場所。<br>お気に入りの姿を見つけたら、プロンプトをそっとコピー。</p>
+  <div class="dots"><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="scallop"></div>
+</header>
+
+<div class="controls">
+  <div class="row">
+    <input type="search" id="q" placeholder="キャラ名・作者名で探す">
+    <select id="gender">
+      <option value="">すべての性別</option>
+      <option value="女性">女性</option>
+      <option value="男性">男性</option>
+      <option value="無性">無性</option>
+      <option value="不明">不明</option>
+      <option value="その他">その他</option>
+      <option value="非公開">非公開</option>
+    </select>
+    <select id="sort">
+      <option value="new">新着順</option>
+      <option value="old">古い順</option>
+      <option value="name">名前順</option>
+      <option value="random">ランダム</option>
+    </select>
+    <button class="btn" id="indexBtn" type="button">目次</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="tagBtn" type="button">おせっかいソート</button>
+    <button class="btn" id="colorBtn" type="button">色占策</button>
+  </div>
+</div>
+
+<div class="applylink"><a href="apply.html">申請JSONに追記を追加する</a></div>
+
+<div class="activechip" id="activeChip"><span class="chipinner"><span id="activeChipText"></span><button type="button" id="activeChipClear">解除</button></span></div>
+
+<main>
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">見つかりませんでした。条件を変えてみてください。</div>
+</main>
+
+<footer>ふわりキャラ図鑑 | みんなのキャラクター</footer>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<div class="overlay" id="dialogOverlay">
+  <div class="modal dialog" id="dialog"></div>
+</div>
+
+<script>
+var CHARACTERS = [
+  {
+    name: "ヒイロ", reading: "ひいろ", author: "ぱんだ", gender: "女性", pixai: "OK",
+    img: "images/hiiro.jpg",
+    colors: ["#E8382F", "#2E6FB7"],
+    songs: [{ title: "Hero's March", artist: "サンプル" }],
+    profile: "緋色のツインテールのヒーローの女の子。\n「まかせて！ ヒイロが来たから、もう大丈夫だよ！」\n胸の青い宝石は、だれかが本当に困っている時に光る。",
+    prompt: "masterpiece, best quality, 1girl, scarlet red hair, long twintails, gold star hair ornaments, blunt bangs, amber eyes, hero costume, white red and gold outfit, red sailor collar, big red ribbon, blue gem brooch, long red cape, red short boots, smile",
+    negative: "worst quality, low quality, normal quality, lowres, bad anatomy, bad hands, missing fingers, extra fingers, fewer fingers, cropped, watermark, signature, username, blurry",
+    tags: ["ヒーロー", "ツインテール", "赤髪"]
+  },
+  {
+    name: "クロノ", reading: "くろの", author: "ぱんだ", gender: "男性", pixai: "未定",
+    img: "images/chrono.jpg",
+    colors: ["#C0C6CE"],
+    songs: [],
+    profile: "時間を操る少年。端末の時計やカウントダウンを歪ませる。\n銀髪で、いつも静かにこちらを見ている。",
+    prompt: "masterpiece, best quality, 1boy, silver hair, clock motif, dark coat, pocket watch, calm expression, standing",
+    negative: "worst quality, low quality, normal quality, lowres, bad anatomy, bad hands, missing fingers, extra fingers, fewer fingers, cropped, watermark, signature, username, blurry",
+    tags: ["銀髪", "時計"]
+  },
+  {
+    name: "仮名2025", reading: "かりな2025", author: "ぱんだ", gender: "不明", pixai: "NG",
+    img: "images/alias2025.jpg",
+    colors: ["#8E1F2F"],
+    songs: [],
+    profile: "赤い目の、最も危険な存在。\n画面の向こうのプレイヤーを直接認識し、システムを乗っ取ろうとする。",
+    prompt: "masterpiece, best quality, red eyes, dark hair, mysterious smile, black outfit, glitch, standing",
+    negative: "worst quality, low quality, normal quality, lowres, bad anatomy, bad hands, missing fingers, extra fingers, fewer fingers, cropped, watermark, signature, username, blurry",
+    tags: ["赤目", "謎多き"]
+  },
+  {
+    name: "アリス", reading: "ありす", author: "ぱんだ", gender: "女性", pixai: "NG",
+    img: "images/alice.jpg",
+    colors: ["#2B2B33"],
+    songs: [],
+    profile: "鏡像の少女。無邪気な口調で、観測者の精神を少しずつ蝕んでいく。\n長い黒髪と、背後に映る手の影が特徴。",
+    prompt: "masterpiece, best quality, 1girl, long black hair, mirror, innocent smile, frilled dress, standing",
+    negative: "worst quality, low quality, normal quality, lowres, bad anatomy, bad hands, missing fingers, extra fingers, fewer fingers, cropped, watermark, signature, username, blurry",
+    tags: ["黒髪", "鏡", "フリル現行犯"]
+  },
+  {
+    name: "ノエル", reading: "のえる", author: "ぱんだ", gender: "女性", pixai: "未定",
+    img: "images/noel.jpg",
+    colors: ["#B8CDEB", "#F4F7FA"],
+    songs: [{ title: "Gymnopédie No.1", artist: "Erik Satie" }],
+    profile: "アルマの双子の妹。美しい白髪と、儚く静かな空気を持つ。\n「もう、誰も私を見ていない。」",
+    prompt: "masterpiece, best quality, 1girl, long white hair, pale skin, quiet expression, white dress, butterfly, ephemeral",
+    negative: "worst quality, low quality, normal quality, lowres, bad anatomy, bad hands, missing fingers, extra fingers, fewer fingers, cropped, watermark, signature, username, blurry",
+    tags: ["白髪", "双子", "蝶々"]
+  },
+  {
+    name: "アルマ", reading: "あるま", author: "ぱんだ", gender: "女性", pixai: "OK",
+    img: "images/alma.jpg",
+    colors: ["#C0392B", "#A6D923"],
+    songs: [],
+    profile: "ノエルの双子の姉。鮮やかな赤髪で、蝶のモチーフを好む。\n「今度こそ、あなたに好きだと伝えたい。」",
+    prompt: "masterpiece, best quality, 1girl, vivid red hair, butterfly hair ornament, flamboyant dress, confident smile",
+    negative: "worst quality, low quality, normal quality, lowres, bad anatomy, bad hands, missing fingers, extra fingers, fewer fingers, cropped, watermark, signature, username, blurry",
+    tags: ["赤髪", "双子", "蝶々"]
+  },
+  {
+    name: "華園棘薔薇", reading: "はなぞの いばら", author: "ぱんだ", gender: "男性", pixai: "OK",
+    img: "images/ibara.jpg",
+    colors: ["#D9A441", "#1C1C22"],
+    songs: [],
+    profile: "金髪の長髪に黒い学ラン、後頭部の大きな黒いリボンが母の形見。\n自らの美しさに絶対の自信を持つナルシストで、「Oh Beautiful!!!!」と叫ぶ。",
+    prompt: "masterpiece, best quality, 1boy, long blond hair, black gakuran school uniform, big black ribbon on back of head, confident pose, narcissist",
+    negative: "worst quality, low quality, normal quality, lowres, bad anatomy, bad hands, missing fingers, extra fingers, fewer fingers, cropped, watermark, signature, username, blurry",
+    tags: ["金髪", "リボン", "学生"]
+  },
+  {
+    name: "西園寺詩織", reading: "さいおんじ しおり", author: "ぱんだ", gender: "女性", pixai: "OK",
+    img: "images/shiori.jpg",
+    colors: ["#A83242", "#20242E"],
+    songs: [],
+    profile: "名家・西園寺家のお嬢様。礼儀作法も学問も一流を求められて育ち、人知れず努力を重ねてきた。\n負けず嫌いで、棘薔薇とは良きライバル同士。",
+    prompt: "masterpiece, best quality, 1girl, long black hair, ojou-sama, elegant, school uniform, white blouse, arms crossed, confident",
+    negative: "worst quality, low quality, normal quality, lowres, bad anatomy, bad hands, missing fingers, extra fingers, fewer fingers, cropped, watermark, signature, username, blurry",
+    tags: ["黒髪", "お嬢様", "学生"]
+  }
+];
+
+var state = { tag: null, colorCat: null };
+var grid = document.getElementById("grid");
+var countEl = document.getElementById("count");
+var emptyEl = document.getElementById("empty");
+
+function colorCategory(hex) {
+  var r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if (l > 0.93) return "白";
+  if (l < 0.10) return "黒";
+  var d = mx - mn;
+  var s = d === 0 ? 0 : (l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn));
+  if (s < 0.16) return "グレー";
+  var h;
+  if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+  else if (mx === g) h = ((b - r) / d + 2) * 60;
+  else h = ((r - g) / d + 4) * 60;
+  if (h >= 15 && h < 45 && l < 0.32) return "茶";
+  if (h < 15 || h >= 345) return "赤";
+  if (h < 45) return "オレンジ";
+  if (h < 75) return "黄";
+  if (h < 160) return "緑";
+  if (h < 255) return "青";
+  if (h < 290) return "紫";
+  return "ピンク";
+}
+var CATCOLORS = { "黒": "#2b2b33", "白": "#f4f7fa", "青": "#5b8fd6", "赤": "#d6504f", "ピンク": "#f28bb0", "緑": "#63b06a", "黄": "#e9c44a", "紫": "#9a7bd0", "オレンジ": "#ef9b4d", "茶": "#8a5a3b", "グレー": "#a7b0ba", "虹": "#f28bb0" };
+
+function pixaiLabel(c) {
+  if (c.pixai === "OK") return "PixAIでプロンプト非公開OK";
+  if (c.pixai === "NG") return "PixAIでプロンプト非公開NG";
+  return "PixAIでプロンプト非公開未定";
+}
+
+function currentList() {
+  var q = document.getElementById("q").value.trim().toLowerCase();
+  var gender = document.getElementById("gender").value;
+  var sort = document.getElementById("sort").value;
+  var list = CHARACTERS.filter(function (c) {
+    if (q && c.name.toLowerCase().indexOf(q) < 0 && c.author.toLowerCase().indexOf(q) < 0 && (c.reading || "").indexOf(q) < 0) return false;
+    if (gender && c.gender !== gender) return false;
+    if (state.tag && c.tags.indexOf(state.tag) < 0) return false;
+    if (state.colorCat) {
+      var cats = c.colors.map(colorCategory);
+      if (cats.indexOf(state.colorCat) < 0) return false;
+    }
+    return true;
+  });
+  if (sort === "old") list = list.slice().reverse();
+  else if (sort === "name") list = list.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "ja"); });
+  else if (sort === "random") {
+    list = list.slice();
+    for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = list[i]; list[i] = list[j]; list[j] = t; }
+  }
+  return list;
+}
+
+function render() {
+  var list = currentList();
+  grid.innerHTML = "";
+  list.forEach(function (c) {
+    var idx = CHARACTERS.indexOf(c);
+    var card = document.createElement("article");
+    card.className = "card";
+    card.id = "card-" + idx;
+    card.innerHTML = '<img src="' + c.img + '" alt="' + c.name + '">' +
+      '<div class="meta"><div class="name">' + c.name + '</div>' +
+      '<div class="author">by ' + c.author + '</div>' +
+      '<div class="chips"><span class="chip">' + c.gender + '</span>' +
+      '<span class="chip' + (c.pixai === "OK" ? " ok" : "") + '">' + pixaiLabel(c) + '</span></div></div>';
+    card.addEventListener("click", function () { openModal(idx); });
+    grid.appendChild(card);
+  });
+  countEl.textContent = list.length + " 件";
+  emptyEl.style.display = list.length ? "none" : "block";
+  var chip = document.getElementById("activeChip");
+  if (state.tag || state.colorCat) {
+    chip.style.display = "block";
+    document.getElementById("activeChipText").textContent = state.tag ? ("おせっかいソート: " + state.tag) : ("色占策: " + state.colorCat);
+  } else chip.style.display = "none";
+}
+
+function copyText(text, btn) {
+  function done() { if (btn) { var old = btn.textContent; btn.textContent = "コピーしました"; setTimeout(function () { btn.textContent = old; }, 1600); } }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+  else {
+    var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); done();
+  }
+}
+
+var overlay = document.getElementById("overlay");
+var modal = document.getElementById("modal");
+function openModal(idx) {
+  var c = CHARACTERS[idx];
+  var colorsHtml = c.colors.length ? '<div class="swatches">' + c.colors.map(function (hex) {
+    return '<span class="swatch"><span class="box" style="background:' + hex + '"></span><code>' + hex + '</code><button type="button" class="copybtn" data-copy="' + hex + '">コピー</button></span>';
+  }).join("") + '</div>' : '<p class="none">登録なし</p>';
+  var songsHtml = c.songs.length ? '<div class="songs">' + c.songs.map(function (s) {
+    return '<div>' + s.title + (s.artist ? ' <span style="color:#93a5b8">/ ' + s.artist + '</span>' : '') + '</div>';
+  }).join("") + '</div>' : '<p class="none">登録なし</p>';
+  modal.innerHTML =
+    '<div class="closebar"><button type="button" class="btn" id="mClose">閉じる</button></div>' +
+    '<img class="bigimg" src="' + c.img + '" alt="' + c.name + '">' +
+    '<h2>' + c.name + '</h2>' +
+    (c.reading ? '<div class="reading">' + c.reading + '</div>' : '') +
+    '<div class="byline">by ' + c.author + '</div>' +
+    '<div class="chips"><span class="chip">' + c.gender + '</span><span class="chip' + (c.pixai === "OK" ? " ok" : "") + '">' + pixaiLabel(c) + '</span></div>' +
+    '<section><h3>イメージカラー</h3>' + colorsHtml + '</section>' +
+    '<section><h3>イメージソング</h3>' + songsHtml + '</section>' +
+    '<section><h3>設定</h3><p class="profile">' + c.profile + '</p></section>' +
+    '<section><div class="prompthead"><h3>PixAIで使うプロンプト</h3><button type="button" class="copybtn" id="copyPrompt">コピー</button></div>' +
+    '<textarea class="promptbox" readonly id="promptText">' + c.prompt + '</textarea></section>' +
+    '<section><div class="prompthead"><h3>ネガティブプロンプト</h3><button type="button" class="copybtn" id="copyNeg">コピー</button></div>' +
+    '<textarea class="promptbox" readonly id="negText">' + c.negative + '</textarea></section>';
+  overlay.classList.add("open");
+  document.getElementById("mClose").addEventListener("click", closeModal);
+  document.getElementById("copyPrompt").addEventListener("click", function () { copyText(c.prompt, this); });
+  document.getElementById("copyNeg").addEventListener("click", function () { copyText(c.negative, this); });
+  modal.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () { copyText(b.getAttribute("data-copy"), b); });
+  });
+}
+function closeModal() { overlay.classList.remove("open"); }
+overlay.addEventListener("click", function (e) { if (e.target === overlay) closeModal(); });
+
+var dialogOverlay = document.getElementById("dialogOverlay");
+var dialog = document.getElementById("dialog");
+function openDialog(html) { dialog.innerHTML = html + '<div style="margin-top:18px;text-align:right"><button type="button" class="btn" id="dClose">閉じる</button></div>'; dialogOverlay.classList.add("open"); document.getElementById("dClose").addEventListener("click", closeDialog); }
+function closeDialog() { dialogOverlay.classList.remove("open"); }
+dialogOverlay.addEventListener("click", function (e) { if (e.target === dialogOverlay) closeDialog(); });
+
+document.getElementById("tagBtn").addEventListener("click", function () {
+  var counts = {};
+  CHARACTERS.forEach(function (c) { c.tags.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+  var tags = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+  openDialog('<h2>おせっかいソート</h2><p class="desc">気になる言葉を選ぶと、ぴったりのキャラクターだけが出てきます。</p><div class="taglist">' +
+    tags.map(function (t) { return '<button type="button" class="tagbtn" data-tag="' + t + '">' + t + '（' + counts[t] + '件）</button>'; }).join("") + '</div>');
+  dialog.querySelectorAll("[data-tag]").forEach(function (b) {
+    b.addEventListener("click", function () { state.tag = b.getAttribute("data-tag"); state.colorCat = null; closeDialog(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  });
+});
+
+document.getElementById("colorBtn").addEventListener("click", function () {
+  var counts = {};
+  CHARACTERS.forEach(function (c) {
+    var seen = {};
+    c.colors.map(colorCategory).forEach(function (cat) { seen[cat] = true; });
+    Object.keys(seen).forEach(function (cat) { counts[cat] = (counts[cat] || 0) + 1; });
+  });
+  var order = ["黒", "白", "青", "赤", "ピンク", "緑", "黄", "紫", "オレンジ", "茶", "グレー", "虹"];
+  var html = '<h2>色占策</h2><p class="desc">イメージカラーの色みごとの件数です。選ぶとその色のキャラクターだけが出てきます。</p><div class="colorlist">';
+  order.forEach(function (cat) {
+    html += '<button type="button" class="colorbtn" data-cat="' + cat + '"><span class="dot" style="background:' + CATCOLORS[cat] + '"></span>' + cat + '<span class="n">' + (counts[cat] || 0) + '人</span></button>';
+  });
+  html += '</div>';
+  openDialog(html);
+  dialog.querySelectorAll("[data-cat]").forEach(function (b) {
+    b.addEventListener("click", function () { state.colorCat = b.getAttribute("data-cat"); state.tag = null; closeDialog(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  });
+});
+
+var indexMode = "name";
+document.getElementById("indexBtn").addEventListener("click", function () { renderIndex(); });
+function renderIndex() {
+  var items = CHARACTERS.map(function (c, i) { return { c: c, i: i }; });
+  if (indexMode === "name") items.sort(function (a, b) { return a.c.name.localeCompare(b.c.name, "ja"); });
+  else items.sort(function (a, b) { return a.c.author.localeCompare(b.c.author, "ja") || a.c.name.localeCompare(b.c.name, "ja"); });
+  openDialog('<h2>目次</h2><p class="desc">選ぶと、そのキャラクターのカードへ飛びます。</p>' +
+    '<div class="tabs"><button type="button" class="tabbtn' + (indexMode === "name" ? " on" : "") + '" id="tabName">キャラ名</button>' +
+    '<button type="button" class="tabbtn' + (indexMode === "author" ? " on" : "") + '" id="tabAuthor">作者名</button></div>' +
+    '<ul class="indexlist">' + items.map(function (it) {
+      return '<li><button type="button" data-jump="' + it.i + '">' + (indexMode === "name" ? it.c.name : it.c.author) + '<span class="sub2">' + (indexMode === "name" ? ("by " + it.c.author) : it.c.name) + '</span></button></li>';
+    }).join("") + '</ul>');
+  document.getElementById("tabName").addEventListener("click", function () { indexMode = "name"; renderIndex(); });
+  document.getElementById("tabAuthor").addEventListener("click", function () { indexMode = "author"; renderIndex(); });
+  dialog.querySelectorAll("[data-jump]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var idx = parseInt(b.getAttribute("data-jump"), 10);
+      state.tag = null; state.colorCat = null;
+      document.getElementById("q").value = ""; document.getElementById("gender").value = "";
+      closeDialog(); render();
+      setTimeout(function () {
+        var el = document.getElementById("card-" + idx);
+        if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(function () { el.classList.remove("flash"); }, 2200); }
+      }, 60);
+    });
+  });
+}
+
+document.getElementById("activeChipClear").addEventListener("click", function () { state.tag = null; state.colorCat = null; render(); });
+document.getElementById("q").addEventListener("input", render);
+document.getElementById("gender").addEventListener("change", render);
+document.getElementById("sort").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>申請JSONにイメージカラー・ソングや追記を追加する | ふわりキャラ図鑑</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  background: linear-gradient(105deg, #cfe9f7 0%, #e3f1fb 30%, #fdeef6 70%, #fbdfea 100%);
+  color: #3c4454; min-height: 100vh;
+}
+header { text-align: center; padding: 38px 16px 6px; }
+.logo { display: flex; justify-content: center; margin-bottom: 10px; }
+.logo .oval { width: 34px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, #f7b8cd, #f28bb0); transform: rotate(-18deg); }
+.logo .oval + .oval { transform: rotate(18deg); margin-left: -10px; background: linear-gradient(135deg, #fbd0dd, #f49ec0); }
+.kicker { letter-spacing: .38em; font-size: 11px; color: #8aa3b8; font-weight: 700; }
+header h1 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 24px; margin: 10px 0 10px; color: #46617c; font-weight: 600; letter-spacing: .05em; line-height: 1.5; }
+header .sub { font-size: 13px; line-height: 1.9; color: #7b8a9c; }
+main { max-width: 720px; margin: 0 auto; padding: 18px 16px 44px; }
+.panel {
+  background: rgba(255,255,255,.9); border: 2px solid #fff; border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(120,160,200,.15); padding: 20px; margin-bottom: 16px;
+}
+.panel h2 { font-size: 15px; color: #46617c; border-left: 4px solid #bcdcf5; padding-left: 8px; margin-bottom: 12px; }
+textarea {
+  width: 100%; border: 1.5px solid #cfe3f2; border-radius: 12px; padding: 10px 12px;
+  font-size: 13px; line-height: 1.7; background: #fff; color: #3c4454; resize: vertical; font-family: inherit;
+}
+textarea.mono { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+.btn {
+  padding: 10px 18px; border: 1.5px solid #cfe3f2; border-radius: 12px; margin-top: 12px;
+  background: #fff; color: #46617c; font-size: 14px; cursor: pointer; font-family: inherit;
+}
+.btn:hover { background: #eef6fd; }
+.btn.primary { background: #46617c; color: #fff; border-color: #46617c; }
+.btn.primary:hover { background: #38506a; }
+.status { font-size: 13px; color: #7b8a9c; margin-top: 10px; min-height: 1.4em; }
+.checkline { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-bottom: 12px; }
+.sliders { display: grid; gap: 12px; }
+.sliders label { font-size: 13px; color: #5b7b99; display: grid; gap: 6px; }
+.sliders input[type="range"] { width: 100%; }
+.colorrow { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.preview { width: 64px; height: 64px; border-radius: 14px; border: 1.5px solid rgba(0,0,0,.08); flex: none; }
+.hex { font-size: 18px; color: #46617c; font-weight: 700; }
+.hint { font-size: 12px; color: #93a5b8; margin-top: 8px; line-height: 1.8; }
+.backlink { max-width: 720px; margin: 0 auto; padding: 0 18px 10px; }
+.backlink a { color: #2f6fd0; font-size: 14px; font-weight: 700; }
+footer { text-align: center; font-size: 12px; color: #9db2c4; padding: 0 16px 34px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="oval"></span><span class="oval"></span></div>
+  <div class="kicker">ORIGINAL CHARACTER LIBRARY</div>
+  <h1>申請JSONにイメージカラー・ソングや<br>追記を追加する</h1>
+  <p class="sub">作成済みのキャラクター登録JSONに、追記やイメージカラー、イメージソングを足して、<br>新しい申請JSONを作るための道具です。</p>
+</header>
+
+<div class="backlink"><a href="index.html">図鑑に戻る</a></div>
+
+<main>
+  <div class="panel">
+    <h2>キャラクター登録JSON</h2>
+    <textarea class="mono" id="srcJson" rows="8" placeholder="作成済みのキャラクター登録JSONをここに貼り付け"></textarea>
+    <button type="button" class="btn" id="loadBtn">JSONを読み込む</button>
+    <div class="status" id="loadStatus"></div>
+  </div>
+
+  <div class="panel">
+    <h2>追記ブロック（任意）</h2>
+    <label class="checkline"><input type="checkbox" id="useNote"> 追記を書く</label>
+    <textarea id="noteText" rows="4" placeholder="追記したい内容" disabled></textarea>
+  </div>
+
+  <div class="panel">
+    <h2>イメージカラー・イメージソング（任意）</h2>
+    <div class="colorrow">
+      <div class="preview" id="preview"></div>
+      <div>
+        <div class="hex" id="hexOut">#FF0000</div>
+        <button type="button" class="btn" id="addColorBtn" style="margin-top:6px">選んだ色を追加</button>
+      </div>
+    </div>
+    <div class="sliders">
+      <label>色相<input type="range" id="hue" min="0" max="360" value="0"></label>
+      <label>彩度<input type="range" id="sat" min="0" max="100" value="100"></label>
+      <label>明度<input type="range" id="lig" min="0" max="100" value="50"></label>
+    </div>
+    <div style="margin-top:16px">
+      <div style="font-size:13px;color:#5b7b99;margin-bottom:6px">イメージカラー（1行に1色）</div>
+      <textarea class="mono" id="colorsText" rows="3" placeholder="#FF0000"></textarea>
+    </div>
+    <div style="margin-top:14px">
+      <div style="font-size:13px;color:#5b7b99;margin-bottom:6px">イメージソング（1行に1曲）</div>
+      <textarea id="songsText" rows="3" placeholder="曲名 / アーティスト名"></textarea>
+      <p class="hint">曲名とアーティスト名は「 / 」で区切ってください。アーティスト名はなくても大丈夫です。</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>申請JSONを作成</h2>
+    <button type="button" class="btn primary" id="makeBtn">申請JSONを作成する</button>
+    <div class="status" id="makeStatus"></div>
+    <div style="margin-top:12px">
+      <textarea class="mono" id="outJson" rows="10" readonly placeholder="ここに申請JSONが出ます"></textarea>
+    </div>
+    <button type="button" class="btn" id="copyBtn">申請JSONをコピー</button>
+  </div>
+</main>
+
+<footer>ふわりキャラ図鑑 | みんなのキャラクター</footer>
+
+<script>
+var loaded = null;
+
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  var c = (1 - Math.abs(2 * l - 1)) * s;
+  var x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  var m = l - c / 2, r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+  function part(v) { var t = Math.round((v + m) * 255).toString(16); return t.length < 2 ? "0" + t : t; }
+  return ("#" + part(r) + part(g) + part(b)).toUpperCase();
+}
+function updateColor() {
+  var hex = hslToHex(+document.getElementById("hue").value, +document.getElementById("sat").value, +document.getElementById("lig").value);
+  document.getElementById("preview").style.background = hex;
+  document.getElementById("hexOut").textContent = hex;
+  return hex;
+}
+["hue", "sat", "lig"].forEach(function (id) { document.getElementById(id).addEventListener("input", updateColor); });
+updateColor();
+
+document.getElementById("addColorBtn").addEventListener("click", function () {
+  var ta = document.getElementById("colorsText");
+  var hex = updateColor();
+  ta.value = (ta.value.replace(/\s+$/, "") ? ta.value.replace(/\s+$/, "") + "\n" : "") + hex;
+});
+
+document.getElementById("useNote").addEventListener("change", function () {
+  document.getElementById("noteText").disabled = !this.checked;
+});
+
+document.getElementById("loadBtn").addEventListener("click", function () {
+  var st = document.getElementById("loadStatus");
+  try {
+    loaded = JSON.parse(document.getElementById("srcJson").value);
+    st.textContent = "読み込みました" + (loaded.name ? "：" + loaded.name : "") + "。下の項目を足して、申請JSONを作成してください。";
+    if (Array.isArray(loaded.colors)) document.getElementById("colorsText").value = loaded.colors.join("\n");
+    if (Array.isArray(loaded.songs)) document.getElementById("songsText").value = loaded.songs.map(function (s) { return typeof s === "string" ? s : (s.title + (s.artist ? " / " + s.artist : "")); }).join("\n");
+    if (loaded.note) { document.getElementById("useNote").checked = true; var nt = document.getElementById("noteText"); nt.disabled = false; nt.value = loaded.note; }
+  } catch (e) {
+    loaded = null;
+    st.textContent = "JSONとして読み取れませんでした。貼り付けた内容を確認してください。";
+  }
+});
+
+document.getElementById("makeBtn").addEventListener("click", function () {
+  var st = document.getElementById("makeStatus");
+  var obj = loaded ? JSON.parse(JSON.stringify(loaded)) : {};
+  if (document.getElementById("useNote").checked) obj.note = document.getElementById("noteText").value;
+  var colors = document.getElementById("colorsText").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+  if (colors.length) obj.colors = colors;
+  var songs = document.getElementById("songsText").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean).map(function (line) {
+    var parts = line.split("/");
+    return { title: (parts[0] || "").trim(), artist: (parts[1] || "").trim() };
+  });
+  if (songs.length) obj.songs = songs;
+  document.getElementById("outJson").value = JSON.stringify(obj, null, 2);
+  st.textContent = "申請JSONを作成しました。コピーして申請に使ってください。";
+});
+
+document.getElementById("copyBtn").addEventListener("click", function () {
+  var text = document.getElementById("outJson").value;
+  if (!text) return;
+  var btn = this;
+  function done() { var old = btn.textContent; btn.textContent = "コピーしました"; setTimeout(function () { btn.textContent = old; }, 1600); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+  else { document.getElementById("outJson").select(); try { document.execCommand("copy"); } catch (e) {} done(); }
+});
+</script>
+</body>
+</html>
